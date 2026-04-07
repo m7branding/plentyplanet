@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plenty Planet Intake Widget</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="widget" aria-live="polite">
+      <aside class="widget__left">
+        <p class="eyebrow">Plenty Planet Intake</p>
+        <h1>Maak uw duurzaamheidsambitie concreet in 3 minuten.</h1>
+        <p class="intro">
+          Doorloop de intake en ontvang direct een voorstel met passende oplossingen,
+          diensten en een eerste business-case richting.
+        </p>
+
+        <div class="meta">
+          <div>
+            <strong>Voor organisaties en bedrijven</strong>
+            <p>Energie, infrastructuur en natuur in één aanpak.</p>
+          </div>
+          <div>
+            <strong>Uniek: 2% regeling met Your.EARTH</strong>
+            <p>Een deel van de investering ondersteunt impactprojecten.</p>
+          </div>
+        </div>
+      </aside>
+
+      <section class="widget__right">
+        <header class="step-head">
+          <p id="stepLabel">Stap 1 van 6</p>
+          <div class="progress"><span id="progressBar"></span></div>
+        </header>
+
+        <div id="questionContainer" class="question"></div>
+
+        <footer class="actions">
+          <button id="backBtn" class="btn btn--ghost" type="button">Vorige</button>
+          <button id="nextBtn" class="btn" type="button">Volgende</button>
+        </footer>
+      </section>
+    </main>
+
+    <template id="optionTemplate">
+      <button class="option" type="button"></button>
+    </template>
+
+    <script src="script.js"></script>
+  </body>
+</html>
