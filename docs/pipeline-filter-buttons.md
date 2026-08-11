@@ -1,5 +1,10 @@
 # Pipeline filter buttons for the five solutions
 
+**Status: implemented (Option A).** `scripts/setup-pipeline-solution-filters.js` added
+all five as one-click filters in the Pipeline's Filters menu. This doc is kept for
+context on the decision and as a guide to Option B, in case always-visible header
+buttons (rather than one click into the Filters menu) turn out to be what's wanted.
+
 Goal: from the Pipeline (CRM) kanban view, let users filter opportunities by which of
 Plenty Planet's five solutions they're about:
 
@@ -12,20 +17,20 @@ Plenty Planet's five solutions they're about:
 There are two ways to do this in Odoo, and the right one depends on what "filter
 buttons" should look like:
 
-## Option A — Tags (recommended default, zero code)
+## Option A — Tags + a small search-view extension (implemented)
 
-`scripts/setup-solution-tags.js` creates a `crm.tag` for each solution. Once opportunities
-are tagged, Odoo's Pipeline search bar already lets a user click into the search box and
-filter by "Tags" in one or two clicks, and active tag filters show as removable chips
-above the kanban. Tags also render as small colored labels directly on each kanban card,
-so the current solution is visible at a glance without opening the record.
+`scripts/setup-solution-tags.js` creates a `crm.tag` for each solution, and
+`scripts/setup-pipeline-solution-filters.js` adds a small `ir.ui.view` extension
+(inheriting the Pipeline's search view) that turns those five tags into named entries
+in the Filters menu — same place as the built-in "My Pipeline" / "Open Opportunities"
+filters, one click to toggle. Tags also render as small colored labels directly on each
+kanban card, so the current solution is visible at a glance without opening the record.
 
-Setup after creating the tags:
-1. Open each opportunity (or bulk-edit via list view) and set its Tags field.
-2. Optionally add "Tags" as a default group-by so the pipeline is pre-split by solution.
+Remaining manual step: open each opportunity (or bulk-edit via list view) and set its
+Tags field — the filters only affect records that are actually tagged.
 
-This is the standard Odoo pattern and needs no view/module changes — just data (the tags)
-plus tagging the records.
+This needed one small, upgrade-safe view extension (not a hand-edit of the base view) —
+see the script for the exact XML.
 
 ## Option B — Always-visible toggle buttons (custom, like "My Pipeline")
 

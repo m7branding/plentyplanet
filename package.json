@@ -9,7 +9,8 @@
   },
   "scripts": {
     "verify-login": "node scripts/verify-login.js",
-    "update-stage-probabilities": "node scripts/update-stage-probabilities.js",
-    "setup-solution-tags": "node scripts/setup-solution-tags.js"
+    "setup-stage-probability-automations": "node scripts/setup-stage-probability-automations.js",
+    "setup-solution-tags": "node scripts/setup-solution-tags.js",
+    "setup-pipeline-solution-filters": "node scripts/setup-pipeline-solution-filters.js"
   }
 }

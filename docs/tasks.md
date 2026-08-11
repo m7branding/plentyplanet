@@ -2,36 +2,41 @@
 
 Client: Plenty Planet (https://plenty-planet.odoo.com)
 
+All three changes below are **live and verified** on the production instance as of this
+writing.
+
 ## 1. Stage probabilities (Slagingskans / verwachte omzet)
 
-| Stage | Target probability |
-|---|---|
-| Leads | 5% |
-| Qualified | 10% |
-| Opportunity | 15% |
-| Proposal | 40% |
-| Won | 100% |
+| Stage | Target probability | Status |
+|---|---|---|
+| Leads | 5% | done |
+| Qualified | 10% | done |
+| Opportunity | 15% | done |
+| Proposal | 40% | done |
+| Won | 100% | done |
 
-**Status: blocked.** Script ready at `scripts/update-stage-probabilities.js` (dry-run by
-default, `--apply` to write). Not yet run — see "Blocked on credentials" below.
+**How it's implemented.** This Odoo version has no static `probability` field on
+`crm.stage` — CRM uses Predictive Lead Scoring (a trained statistical model) to compute
+`probability` per lead instead, so there was no single field to just set per stage.
+
+Instead, `scripts/setup-stage-probability-automations.js` created one **Automation Rule**
+per stage (Settings > Technical > Automation Rules, developer mode) — trigger "Stage is
+set to `<stage>`" → action "set `probability` to `<value>`". These fire only on the
+transition *into* a stage, not on every save, so they set the default and then get out of
+the way.
+
+Verified end-to-end via RPC: moving a test lead into each of the 5 stages set the exact
+target probability, then deleted the test leads.
 
 ## 2. Manual probability override per lead
 
-Odoo's CRM already supports this out of the box: on an opportunity form, the probability
-percentage next to the stage has an automatic/manual toggle — clicking the value lets a
-user type a number, which pins it until the record moves stage or is recomputed on demand.
-This normally requires no configuration change.
+Confirmed this needs **no configuration change** — it already works. `crm.lead.probability`
+is a plain, non-readonly stored field; a user can type over it any time (the % next to the
+stage on the opportunity form has an automatic/manual toggle already built into Odoo).
 
-**Status: needs verification against this instance.** Two things can suppress the manual
-override in practice and need to be checked once logged in:
-- *Settings → CRM → Leads Scoring* (Predictive Lead Scoring) — if this recomputes
-  probability aggressively, confirm the manual value still sticks after a save/reload.
-- Any Studio customization that made the probability field readonly.
-
-If manual override turns out to be blocked, the fix is to keep Predictive Lead Scoring for
-new/moved leads but stop it from silently overwriting a value the user just typed — Odoo
-tracks this via the `automated_probability` vs `probability` field pair. No code changes
-are expected to be necessary; this is a one-line diagnosis once we're in.
+Verified via RPC: created a test lead, let the stage automation set its probability, then
+manually overwrote it — including saving unrelated field changes afterward — and the
+manual value stuck (it's only reset if the lead's stage changes again).
 
 ## 3. Pipeline filter buttons for the five solutions
 
@@ -41,30 +46,45 @@ are expected to be necessary; this is a one-line diagnosis once we're in.
 4. Battery Storage
 5. Zero Emission Hubs
 
-**Status: blocked.** Script ready at `scripts/setup-solution-tags.js` to create these as
-`crm.tag` records (dry-run by default, `--apply` to create). See
-`docs/pipeline-filter-buttons.md` for the two ways to expose them as filters in the
-Pipeline view, and which one to use depends on how "filter buttons" should look —
-flagged as an open question there.
+**Status: done**, implemented as tag-based one-click filters (Option A from the original
+plan — see below for why, and for Option B if always-visible header buttons are wanted
+instead).
 
-## Blocked on credentials
+- `scripts/setup-solution-tags.js --apply` created the missing `crm.tag` records. Two of
+  the five already existed on this instance: **"Solar on Roof"** and **"Battery Storage"**
+  — reused as-is. The other three (Solar Car Parks, Solar Parks, Zero Emission Hubs) were
+  created new.
+- `scripts/setup-pipeline-solution-filters.js --apply` added the five tags as filter
+  buttons in the Pipeline's search bar (click the dropdown arrow next to the search box →
+  "Filters"), right below "Open Opportunities". Verified in a live browser session: all
+  five appear, and clicking "Solar Car Parks" adds a filter chip and filters the kanban.
 
-The provided login (`hello@m7branding.com`) was rejected by Odoo's web login with
-"Wrong login/password". The provided password string is 40 hex characters, which reads
-like an **Odoo API key** rather than an account password — API keys authenticate
-RPC/API calls in some contexts but do not work as the interactive/RPC-login password
-via `common.login`, which is what all scripts in this repo use.
+**Open item — please confirm:** there's an existing tag **"Solar Carport"** (and "Solar
+Carport subsidie") that's very close to but not the same as the requested "Solar Car
+Parks". I left it alone and created "Solar Car Parks" as a separate new tag per your
+literal spec, rather than renaming/merging existing tagged deals into it. Let us know if
+you'd rather consolidate "Solar Carport" → "Solar Car Parks" (would need re-tagging
+whatever's currently on "Solar Carport").
 
-Next step: confirm/reset the real account password (or supply different working
-credentials for an admin/CRM-capable user), export them as environment variables, and
-run:
+**Also note:** none of the newly created tags are applied to any existing
+leads/opportunities yet — they only affect new tagging going forward, or you can bulk-tag
+current pipeline records via the list view.
+
+## How to reproduce / extend
 
 ```bash
 export ODOO_URL=https://plenty-planet.odoo.com
 export ODOO_LOGIN=hello@m7branding.com
 export ODOO_PASSWORD='...'
-node scripts/update-stage-probabilities.js       # dry run
-node scripts/update-stage-probabilities.js --apply
-node scripts/setup-solution-tags.js              # dry run
+
+node scripts/setup-stage-probability-automations.js        # dry run
+node scripts/setup-stage-probability-automations.js --apply
+
+node scripts/setup-solution-tags.js                          # dry run
 node scripts/setup-solution-tags.js --apply
+
+node scripts/setup-pipeline-solution-filters.js               # dry run
+node scripts/setup-pipeline-solution-filters.js --apply
 ```
+
+All three are idempotent — safe to re-run; they skip anything already in place.
